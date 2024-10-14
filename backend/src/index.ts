@@ -4,12 +4,12 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { createServer } from "http";
 import dotenv from "dotenv";
-import rateLimit from "express-rate-limit";
-
-import consensusRoutes from "./routes/consensusRoutes";
-import { initializeWebSocketServer, getConnectedClientCount } from "./services/wsService";
 
 dotenv.config();
+
+import rateLimit from "express-rate-limit";
+import consensusRoutes from "./routes/consensusRoutes";
+import { initializeWebSocketServer, getConnectedClientCount } from "./services/wsService";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
