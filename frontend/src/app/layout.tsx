@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
+import { Manrope, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
+const sans = Manrope({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["300", "400", "500", "600", "700", "800"],
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500", "600"],
+});
+
 export const metadata: Metadata = {
-  title: "LLM Consensus Chain | Decentralized AI Validator Network",
+  title: "Consensus Lab | Multi-Agent Reasoning Workspace",
   description:
-    "A decentralized multi-agent AI consensus system using PBFT-inspired consensus, Ethereum blockchain, hallucination detection, and real-time deliberation across 7 LLMs.",
-  keywords: ["AI consensus", "blockchain", "PBFT", "LLM", "hallucination detection", "Ethereum"],
+    "A premium multi-agent consensus lab for AI reasoning, PBFT deliberation, and blockchain verification across validator models.",
+  keywords: ["AI consensus", "research lab", "PBFT", "LLM", "reasoning", "Ethereum"],
 };
 
 export default function RootLayout({
@@ -15,15 +28,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>{children}</body>
+      <body className={`${sans.variable} ${mono.variable} font-sans text-ink bg-canvas`}>
+        {children}
+      </body>
     </html>
   );
 }

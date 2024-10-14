@@ -5,24 +5,13 @@ import { useConsensusStore, ConsensusPhase } from "@/store/consensusStore";
 
 const PHASE_LABELS: Record<ConsensusPhase, string> = {
   idle: "Awaiting Input",
-  pre_prepare: "Pre-Prepare: Broadcasting to Validators",
+  pre_prepare: "Pre-Prepare: Broadcast",
   prepare: "Prepare: Critique Round",
   commit: "Commit: PBFT Validation",
-  forced_consensus: "Forced Consensus Activation",
-  blockchain: "Ethereum Finalization",
+  forced_consensus: "Forced Consensus",
+  blockchain: "Blockchain Verification",
   finalized: "Consensus Finalized",
-  error: "Error",
-};
-
-const PHASE_COLORS: Record<ConsensusPhase, string> = {
-  idle: "text-gray-400",
-  pre_prepare: "neon-text-cyan",
-  prepare: "text-blue-400",
-  commit: "text-purple-400",
-  forced_consensus: "text-yellow-400",
-  blockchain: "neon-text-green",
-  finalized: "neon-text-green",
-  error: "text-red-400",
+  error: "Consensus Error",
 };
 
 const PHASES: ConsensusPhase[] = [
@@ -40,71 +29,59 @@ export function PhaseIndicator() {
   const currentIdx = PHASES.indexOf(currentPhase);
 
   return (
-    <div className="glass-card p-4 relative overflow-hidden">
-      {/* Scanner line animation when active */}
-      {currentPhase !== "idle" && currentPhase !== "finalized" && (
-        <div className="scanner-line" />
-      )}
-
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
-          PBFT Phase
-        </h3>
-        <div className="flex items-center gap-2">
-          <div className={`status-dot ${wsConnected ? "active" : "error"}`} />
-          <span className="text-xs text-gray-500">
-            {wsConnected ? "Live" : "Disconnected"}
-          </span>
+    <div className="surface-card p-6">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-ink-mute">
+            PBFT phase
+          </p>
+          <motion.p
+            key={currentPhase}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-sm font-semibold text-ink"
+          >
+            {PHASE_LABELS[currentPhase]}
+          </motion.p>
         </div>
+        <span className={`badge ${wsConnected ? "badge-success" : "badge-warning"}`}>
+          {wsConnected ? "Live" : "Offline"}
+        </span>
       </div>
 
-      {/* Phase label */}
-      <motion.p
-        key={currentPhase}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={`text-sm font-semibold mb-3 ${PHASE_COLORS[currentPhase]}`}
-      >
-        {PHASE_LABELS[currentPhase]}
-      </motion.p>
-
-      {/* Phase message */}
       {phaseMessage && (
         <motion.p
           key={phaseMessage}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="text-xs text-gray-400 mb-3 font-mono"
+          className="text-xs text-ink-mute mb-4"
         >
           {phaseMessage}
         </motion.p>
       )}
 
-      {/* Progress steps */}
-      <div className="flex items-center gap-1">
-        {PHASES.slice(0, -1).map((phase, idx) => (
-          <div key={phase} className="flex items-center gap-1 flex-1">
-            <div
-              className={`h-1 flex-1 rounded-full transition-all duration-500 ${
-                idx < currentIdx
-                  ? "bg-neon-cyan"
-                  : idx === currentIdx
-                  ? "bg-neon-cyan opacity-60 animate-pulse-slow"
-                  : "bg-gray-700"
-              }`}
-              style={
-                idx < currentIdx
-                  ? { boxShadow: "0 0 8px rgba(0, 245, 255, 0.6)" }
-                  : undefined
-              }
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className="flex justify-between mt-1">
-        <span className="text-xs text-gray-600">Pre-Prepare</span>
-        <span className="text-xs text-gray-600">Blockchain</span>
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          {PHASES.map((phase, idx) => (
+            <div key={phase} className="flex-1">
+              <div
+                className={`h-1.5 rounded-full transition-all duration-500 ${
+                  currentPhase === "idle"
+                    ? "bg-line"
+                    : idx < currentIdx
+                    ? "bg-accent"
+                    : idx === currentIdx
+                    ? "bg-accent/50 animate-pulse-soft"
+                    : "bg-line"
+                }`}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between text-[11px] text-ink-mute">
+          <span>Prepare</span>
+          <span>Finalize</span>
+        </div>
       </div>
     </div>
   );

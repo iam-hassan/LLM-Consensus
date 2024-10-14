@@ -8,6 +8,7 @@ import { IncomingMessage, Server } from "http";
 export type WSEventType =
   | "session_started"
   | "model_response"
+  | "model_revision"
   | "critique_result"
   | "pbft_phase_change"
   | "hallucination_detected"

@@ -13,89 +13,59 @@ export function HallucinationPanel() {
   );
 
   return (
-    <div className="glass-card p-4">
+    <div className="surface-card p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-gray-300">
-          Hallucination Detector
-        </h3>
-        {detectedHallucinations.length > 0 && (
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="bg-red-500/20 text-red-400 text-xs px-2 py-1 rounded-full border border-red-500/30 font-mono"
-          >
-            {detectedHallucinations.length} FAULTY
-          </motion.span>
-        )}
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Hallucination monitoring</h3>
+          <p className="text-xs text-ink-mute">Integrity and semantic stability</p>
+        </div>
+        <motion.span
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className={`badge ${detectedHallucinations.length > 0 ? "badge-warning" : "badge-success"}`}
+        >
+          {detectedHallucinations.length > 0
+            ? `${detectedHallucinations.length} flagged`
+            : "All clear"}
+        </motion.span>
       </div>
 
       {detectedHallucinations.length === 0 ? (
-        <div className="flex flex-col items-center py-6 text-center">
-          <div className="text-3xl mb-2">🛡</div>
-          <p className="text-neon-green text-sm font-semibold">All validators clean</p>
-          <p className="text-gray-500 text-xs mt-1">No hallucinations detected</p>
+        <div className="surface-card-soft p-5 text-center">
+          <p className="text-sm font-semibold text-ink">Validators stable</p>
+          <p className="text-xs text-ink-mute mt-1">
+            No hallucination patterns detected in the current round
+          </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <AnimatePresence>
             {detectedHallucinations.map((h) => (
               <motion.div
                 key={h.modelId}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="rounded-lg p-3 border"
-                style={{
-                  background:
-                    h.severity === "severe"
-                      ? "rgba(255, 0, 128, 0.1)"
-                      : "rgba(255, 107, 0, 0.1)",
-                  borderColor:
-                    h.severity === "severe"
-                      ? "rgba(255, 0, 128, 0.3)"
-                      : "rgba(255, 107, 0, 0.3)",
-                }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="surface-card-soft p-3"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span
-                    className="text-xs font-bold font-mono"
-                    style={{
-                      color:
-                        h.severity === "severe" ? "#ff0080" : "#ff6b00",
-                    }}
-                  >
-                    {h.modelId}
-                  </span>
-                  <span
-                    className="text-xs px-2 py-0.5 rounded font-mono uppercase"
-                    style={{
-                      background:
-                        h.severity === "severe"
-                          ? "rgba(255, 0, 128, 0.2)"
-                          : "rgba(255, 107, 0, 0.2)",
-                      color:
-                        h.severity === "severe" ? "#ff0080" : "#ff6b00",
-                    }}
-                  >
-                    {h.severity}
-                  </span>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono text-ink">{h.modelId}</span>
+                  <span className="badge badge-warning">{h.severity}</span>
                 </div>
-                <p className="text-xs text-gray-400">{h.details}</p>
-
-                {/* Hallucination score bar */}
-                <div className="progress-bar mt-2">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${h.score * 100}%`,
-                      background:
-                        h.severity === "severe"
-                          ? "linear-gradient(90deg, #ff0080, #ff008088)"
-                          : "linear-gradient(90deg, #ff6b00, #ff6b0088)",
-                    }}
-                  />
-                </div>
-                <div className="text-right text-xs text-gray-600 mt-0.5 font-mono">
-                  {(h.score * 100).toFixed(0)}% hallucination probability
+                <p className="text-xs text-ink-soft">{h.details}</p>
+                <div className="mt-2">
+                  <div className="h-2 rounded-full bg-surface-3 overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${h.score * 100}%`,
+                        background:
+                          "linear-gradient(90deg, rgba(192,138,42,0.85), rgba(192,138,42,0.4))",
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-ink-mute mt-1 font-mono">
+                    {Math.round(h.score * 100)}% risk
+                  </p>
                 </div>
               </motion.div>
             ))}
@@ -103,33 +73,23 @@ export function HallucinationPanel() {
         </div>
       )}
 
-      {/* PBFT node status */}
-      <div className="mt-4 pt-3 border-t border-gray-800">
-        <p className="text-xs text-gray-500 mb-2">
-          PBFT Status: n=7, f_max=2
-        </p>
+      <div className="mt-4 pt-3 border-t border-line">
+        <p className="text-xs text-ink-mute mb-2">Validator trust map</p>
         <div className="flex items-center gap-2 flex-wrap">
           {currentRoundData?.responses.map((resp) => {
             const isFaulty = faultyNodes.includes(resp.modelId);
             return (
-              <div
+              <span
                 key={resp.modelId}
-                className="text-xs px-2 py-1 rounded font-mono flex items-center gap-1"
+                className="text-xs px-2 py-1 rounded-full font-mono border"
                 style={{
-                  background: isFaulty
-                    ? "rgba(255, 0, 128, 0.15)"
-                    : "rgba(0, 255, 136, 0.1)",
-                  borderWidth: 1,
-                  borderStyle: "solid",
-                  borderColor: isFaulty
-                    ? "rgba(255, 0, 128, 0.3)"
-                    : "rgba(0, 255, 136, 0.2)",
-                  color: isFaulty ? "#ff0080" : "#00ff88",
+                  background: isFaulty ? "rgba(192,82,82,0.12)" : "rgba(30,138,106,0.12)",
+                  borderColor: isFaulty ? "rgba(192,82,82,0.3)" : "rgba(30,138,106,0.3)",
+                  color: isFaulty ? "#c05252" : "#1e8a6a",
                 }}
               >
-                <span>{isFaulty ? "⚠" : "✓"}</span>
-                <span>{resp.modelId}</span>
-              </div>
+                {resp.modelId}
+              </span>
             );
           })}
         </div>

@@ -20,24 +20,14 @@ export function ConsensusDashboard() {
 
   if (!isComplete && !finalAnswer) {
     return (
-      <div className="glass-card p-8 flex flex-col items-center justify-center text-center">
-        <div className="relative mb-4">
-          <div
-            className="w-20 h-20 rounded-full border-2 border-dashed flex items-center justify-center text-3xl"
-            style={{ borderColor: "rgba(0, 245, 255, 0.2)" }}
-          >
-            🎯
-          </div>
+      <div className="surface-card p-8 flex flex-col items-center justify-center text-center">
+        <div className="relative mb-4 w-16 h-16 rounded-full border border-dashed border-line flex items-center justify-center">
+          <div className="w-2 h-2 rounded-full bg-accent/40" />
           {status === "processing" && (
-            <div
-              className="absolute inset-0 rounded-full border-2 animate-spin"
-              style={{
-                borderColor: "rgba(0, 245, 255, 0.4) transparent transparent transparent",
-              }}
-            />
+            <div className="absolute inset-0 rounded-full border-2 border-accent/30 border-t-transparent animate-spin" />
           )}
         </div>
-        <p className="text-gray-400 text-sm">
+        <p className="text-ink-soft text-sm">
           {status === "processing"
             ? "Consensus deliberation in progress..."
             : "Submit a prompt to begin consensus"}
@@ -51,130 +41,106 @@ export function ConsensusDashboard() {
     (m) => !faultyModels.includes(m)
   );
 
+  const meetsThreshold = scorePercent >= 66.67;
+  const scoreColor = meetsThreshold
+    ? "rgb(var(--accent))"
+    : "rgb(var(--warning))";
+
   return (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass-card p-6 relative overflow-hidden"
+        className="surface-card p-6 md:p-7 relative overflow-hidden"
       >
-        {/* Animated background glow */}
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            background:
-              scorePercent >= 66.67
-                ? "radial-gradient(ellipse at 50% 0%, #00f5ff, transparent 70%)"
-                : "radial-gradient(ellipse at 50% 0%, #ff6b00, transparent 70%)",
-          }}
-        />
+        <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
 
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6 relative z-10">
+        <div className="flex flex-wrap items-start justify-between gap-4 relative z-10 mb-6">
           <div>
-            <h2 className="text-lg font-bold gradient-text-cyan-purple">
-              Consensus Result
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {roundsCompleted} deliberation round{roundsCompleted !== 1 ? "s" : ""} •{" "}
+            <p className="text-xs uppercase tracking-[0.2em] text-ink-mute">
+              Consensus result
+            </p>
+            <h3 className="text-lg font-semibold text-ink">Final synthesis</h3>
+            <p className="text-xs text-ink-mute mt-1">
+              {roundsCompleted} round{roundsCompleted !== 1 ? "s" : ""} completed •{" "}
               {validModels.length}/{participatingModels.length} validators
             </p>
           </div>
 
-          {/* Consensus score ring */}
           <div className="relative flex items-center justify-center">
-            <svg width="80" height="80" className="-rotate-90">
+            <svg width="76" height="76" className="-rotate-90">
               <circle
-                cx="40" cy="40" r="34"
+                cx="38"
+                cy="38"
+                r="32"
                 fill="none"
-                stroke="rgba(255,255,255,0.05)"
+                stroke="rgb(var(--line))"
                 strokeWidth="6"
               />
               <motion.circle
-                cx="40" cy="40" r="34"
+                cx="38"
+                cy="38"
+                r="32"
                 fill="none"
-                stroke={scorePercent >= 66.67 ? "#00f5ff" : "#ff6b00"}
+                stroke={scoreColor}
                 strokeWidth="6"
                 strokeLinecap="round"
-                strokeDasharray={`${2 * Math.PI * 34}`}
-                initial={{ strokeDashoffset: 2 * Math.PI * 34 }}
+                strokeDasharray={`${2 * Math.PI * 32}`}
+                initial={{ strokeDashoffset: 2 * Math.PI * 32 }}
                 animate={{
                   strokeDashoffset:
-                    2 * Math.PI * 34 * (1 - scorePercent / 100),
+                    2 * Math.PI * 32 * (1 - scorePercent / 100),
                 }}
-                transition={{ duration: 1.5, ease: "easeOut" }}
-                style={{
-                  filter: `drop-shadow(0 0 6px ${
-                    scorePercent >= 66.67 ? "#00f5ff" : "#ff6b00"
-                  })`,
-                }}
+                transition={{ duration: 1.4, ease: "easeOut" }}
               />
             </svg>
             <div className="absolute text-center">
-              <div
-                className="text-lg font-bold font-mono"
-                style={{ color: scorePercent >= 66.67 ? "#00f5ff" : "#ff6b00" }}
-              >
+              <div className="text-lg font-semibold text-ink">
                 {scorePercent.toFixed(0)}%
               </div>
+              <div className="text-[11px] text-ink-mute">score</div>
             </div>
           </div>
         </div>
 
-        {/* Final Answer */}
-        <div
-          className="rounded-xl p-4 mb-4 relative z-10"
-          style={{
-            background: "rgba(0, 0, 0, 0.3)",
-            border: "1px solid rgba(0, 245, 255, 0.1)",
-          }}
-        >
-          <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
-            ✓ Consensus Answer
+        <div className="surface-card-soft p-4 mb-5 relative z-10">
+          <p className="text-xs uppercase tracking-[0.2em] text-ink-mute mb-2">
+            Consensus answer
           </p>
-          <p className="text-sm text-gray-200 leading-relaxed">{finalAnswer}</p>
+          <p className="text-sm text-ink-soft leading-relaxed">{finalAnswer}</p>
         </div>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-3 gap-3 mb-4 relative z-10">
-          <div className="glass-dark p-3 rounded-lg text-center">
-            <div className="text-xl font-bold neon-text-cyan font-mono">
-              {validModels.length}
-            </div>
-            <div className="text-xs text-gray-600">Valid Validators</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 relative z-10">
+          <div className="surface-card-soft p-3 text-center">
+            <div className="text-lg font-semibold text-ink">{validModels.length}</div>
+            <div className="text-xs text-ink-mute">Valid validators</div>
           </div>
-          <div className="glass-dark p-3 rounded-lg text-center">
-            <div
-              className="text-xl font-bold font-mono"
-              style={{ color: faultyModels.length > 0 ? "#ff0080" : "#00ff88" }}
-            >
+          <div className="surface-card-soft p-3 text-center">
+            <div className="text-lg font-semibold text-ink">
               {faultyModels.length}
             </div>
-            <div className="text-xs text-gray-600">Faulty Nodes</div>
+            <div className="text-xs text-ink-mute">Flagged nodes</div>
           </div>
-          <div className="glass-dark p-3 rounded-lg text-center">
-            <div className="text-xl font-bold text-purple-400 font-mono">
-              {roundsCompleted}
-            </div>
-            <div className="text-xs text-gray-600">Rounds</div>
+          <div className="surface-card-soft p-3 text-center">
+            <div className="text-lg font-semibold text-ink">{roundsCompleted}</div>
+            <div className="text-xs text-ink-mute">Rounds</div>
           </div>
         </div>
 
-        {/* Weighted votes */}
         {Object.keys(weightedVotes).length > 0 && (
           <div className="relative z-10">
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
-              Voting Weights
+            <p className="text-xs uppercase tracking-[0.2em] text-ink-mute mb-3">
+              Voting weights
             </p>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {Object.entries(weightedVotes)
                 .sort(([, a], [, b]) => b - a)
                 .map(([modelId, weight]) => (
-                  <div key={modelId} className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500 font-mono w-24 flex-shrink-0 truncate">
+                  <div key={modelId} className="flex items-center gap-3">
+                    <span className="text-xs text-ink-mute font-mono w-24 truncate">
                       {modelId}
                     </span>
-                    <div className="flex-1 progress-bar">
+                    <div className="flex-1 h-2 rounded-full bg-surface-3 overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${weight * 100}%` }}
@@ -182,12 +148,12 @@ export function ConsensusDashboard() {
                         className="h-full rounded-full"
                         style={{
                           background: faultyModels.includes(modelId)
-                            ? "linear-gradient(90deg, #ff0080, #ff008055)"
-                            : "linear-gradient(90deg, #00f5ff, #00f5ff55)",
+                            ? "linear-gradient(90deg, rgba(192,82,82,0.8), rgba(192,82,82,0.4))"
+                            : "linear-gradient(90deg, rgba(75,102,255,0.9), rgba(75,102,255,0.4))",
                         }}
                       />
                     </div>
-                    <span className="text-xs font-mono text-gray-400 w-10 text-right">
+                    <span className="text-xs font-mono text-ink-mute w-10 text-right">
                       {(weight * 100).toFixed(0)}%
                     </span>
                   </div>
@@ -196,26 +162,21 @@ export function ConsensusDashboard() {
           </div>
         )}
 
-        {/* Blockchain verification badge */}
         {blockchain?.success && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="mt-4 flex items-center gap-2 p-3 rounded-lg relative z-10"
-            style={{
-              background: "rgba(0, 255, 136, 0.08)",
-              border: "1px solid rgba(0, 255, 136, 0.3)",
-            }}
+            className="mt-5 flex items-center justify-between gap-3 p-3 rounded-lg border border-[rgba(30,138,106,0.2)] bg-[rgba(30,138,106,0.08)] relative z-10"
           >
-            <span className="text-lg">⛓</span>
             <div>
-              <p className="text-xs neon-text-green font-semibold">
-                Ethereum Verified
+              <p className="text-xs uppercase tracking-[0.2em] text-success">
+                Verified on-chain
               </p>
-              <p className="text-xs text-gray-600 font-mono">
+              <p className="text-xs text-ink-mute font-mono">
                 {blockchain.txHash?.slice(0, 24)}...
               </p>
             </div>
+            <span className="badge badge-success">Verified</span>
           </motion.div>
         )}
       </motion.div>

@@ -69,27 +69,20 @@ export function PromptInput({ onSubmit }: PromptInputProps) {
   };
 
   return (
-    <div className="glass-card p-6 relative overflow-hidden">
-      {/* Animated top border */}
-      <div
-        className="absolute top-0 left-0 right-0 h-px animated-border"
-        style={{
-          background: "linear-gradient(90deg, transparent, #00f5ff, transparent)",
-        }}
-      />
-
-      <div className="mb-4">
-        <h2 className="text-base font-semibold gradient-text-cyan-purple mb-1">
-          Submit Prompt to Validator Network
-        </h2>
-        <p className="text-xs text-gray-500">
-          All 7 LLM validators will independently analyze and deliberate via
-          PBFT consensus
-        </p>
+    <div className="surface-card p-6 md:p-7 relative overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-ink-mute">
+            Research query
+          </p>
+          <h3 className="text-lg font-semibold text-ink">
+            Ask the validator network
+          </h3>
+        </div>
+        <span className="chip font-mono">{prompt.length}/2000</span>
       </div>
 
-      {/* Textarea */}
-      <div className="relative mb-3">
+      <div className="rounded-2xl border border-line bg-surface-2 focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/10 transition">
         <textarea
           id="consensus-prompt-input"
           value={prompt}
@@ -98,33 +91,25 @@ export function PromptInput({ onSubmit }: PromptInputProps) {
             setError(null);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Enter a complex question for the AI validator network to debate..."
-          rows={3}
+          placeholder="Enter a complex research question for the validator network to deliberate on..."
+          rows={4}
           disabled={isSubmitting}
-          className="w-full bg-black/30 border border-gray-700 focus:border-neon-cyan/50 rounded-lg p-3 text-sm text-gray-200 placeholder-gray-600 resize-none outline-none transition-all duration-200 font-sans"
-          style={{
-            caretColor: "#00f5ff",
-          }}
+          className="w-full bg-transparent resize-none px-4 py-4 text-sm md:text-base text-ink-soft placeholder:text-ink-mute outline-none"
         />
-        <div className="absolute bottom-2 right-3 text-xs text-gray-700 font-mono">
-          {prompt.length}/2000
-        </div>
       </div>
 
-      {/* Error */}
       {error && (
         <motion.div
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-3 text-xs text-red-400 bg-red-950/30 border border-red-500/20 rounded-lg p-2"
+          className="mt-3 text-xs text-danger bg-[rgba(192,82,82,0.12)] border border-[rgba(192,82,82,0.25)] rounded-lg p-2"
         >
           {error}
         </motion.div>
       )}
 
-      {/* Example prompts */}
-      <div className="mb-4">
-        <p className="text-xs text-gray-600 mb-2">Example prompts:</p>
+      <div className="mt-5">
+        <p className="text-xs text-ink-mute mb-2">Suggested prompts</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLE_PROMPTS.map((ex) => (
             <button
@@ -132,36 +117,32 @@ export function PromptInput({ onSubmit }: PromptInputProps) {
               id={`example-prompt-${ex.slice(0, 10).replace(/\s/g, "-").toLowerCase()}`}
               onClick={() => setPrompt(ex)}
               disabled={isSubmitting}
-              className="text-xs px-2 py-1 rounded border border-gray-700 text-gray-500 hover:border-neon-cyan/30 hover:text-gray-300 transition-all duration-150"
+              className="chip hover:border-accent/40 hover:text-ink transition"
             >
-              {ex.slice(0, 40)}...
+              {ex}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Submit */}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-gray-600 font-mono">Ctrl+Enter to submit</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+        <p className="text-xs text-ink-mute">Ctrl+Enter to submit</p>
         <motion.button
           id="submit-consensus-btn"
-          whileHover={{ scale: 1.02 }}
+          whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
           onClick={handleSubmit}
           disabled={isSubmitting || prompt.trim().length < 5}
-          className="btn-primary flex items-center gap-2"
+          className="btn-primary"
         >
           {isSubmitting ? (
             <>
-              <div
-                className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"
-              />
-              <span>Initiating Consensus...</span>
+              <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+              <span>Launching consensus...</span>
             </>
           ) : (
             <>
-              <span>⚡</span>
-              <span>Start Consensus</span>
+              <span>Start consensus</span>
             </>
           )}
         </motion.button>

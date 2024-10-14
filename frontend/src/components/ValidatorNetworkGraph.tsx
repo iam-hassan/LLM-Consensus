@@ -4,13 +4,13 @@ import { motion } from "framer-motion";
 import { useConsensusStore } from "@/store/consensusStore";
 
 const MODEL_COLORS: Record<string, string> = {
-  nemotron: "#00f5ff",
-  deepseek: "#bf00ff",
-  gemma: "#00ff88",
-  minimax: "#ff6b00",
-  qwen: "#ff0080",
-  llama: "#ffd700",
-  "gpt-oss": "#7c3aed",
+  nemotron: "#4b66ff",
+  deepseek: "#8a6cff",
+  gemma: "#3cb08c",
+  minimax: "#f0a34b",
+  qwen: "#e07ba6",
+  llama: "#9b8afb",
+  "gpt-oss": "#4b91c7",
 };
 
 const MODEL_POSITIONS: Record<string, { x: number; y: number }> = {
@@ -71,14 +71,18 @@ export function ValidatorNetworkGraph() {
   }
 
   return (
-    <div className="glass-card p-4">
-      <h3 className="text-sm font-semibold text-gray-300 mb-3">
-        Validator Network Graph
-      </h3>
+    <div className="surface-card p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Validator network</h3>
+          <p className="text-xs text-ink-mute">Agreement flow across agents</p>
+        </div>
+        <span className="chip">{models.length} nodes</span>
+      </div>
 
       {models.length === 0 ? (
         <div className="flex items-center justify-center h-48">
-          <p className="text-gray-500 text-sm">Network will appear after responses...</p>
+          <p className="text-ink-mute text-sm">Network will appear after responses...</p>
         </div>
       ) : (
         <div className="flex justify-center">
@@ -91,9 +95,9 @@ export function ValidatorNetworkGraph() {
             {edges.map((edge, idx) => {
               const from = getPos(edge.from);
               const to = getPos(edge.to);
-              const fromColor = MODEL_COLORS[edge.from] || "#00f5ff";
-              const opacity = 0.15 + edge.agreement * 0.4;
-              const strokeW = 0.5 + edge.agreement * 1.5;
+              const fromColor = MODEL_COLORS[edge.from] || "#4b66ff";
+              const opacity = 0.1 + edge.agreement * 0.35;
+              const strokeW = 0.5 + edge.agreement * 1.2;
 
               return (
                 <motion.line
@@ -107,7 +111,7 @@ export function ValidatorNetworkGraph() {
                   y2={to.y}
                   stroke={fromColor}
                   strokeWidth={strokeW}
-                  strokeDasharray={edge.agreement > 0.5 ? "none" : "3 3"}
+                  strokeDasharray={edge.agreement > 0.55 ? "none" : "4 4"}
                 />
               );
             })}
@@ -115,32 +119,12 @@ export function ValidatorNetworkGraph() {
             {/* Render nodes */}
             {models.map((model) => {
               const pos = getPos(model.modelId);
-              const color = MODEL_COLORS[model.modelId] || "#00f5ff";
+              const color = MODEL_COLORS[model.modelId] || "#4b66ff";
               const isFaulty = faultyModels.includes(model.modelId);
-              const nodeColor = isFaulty ? "#ff0080" : color;
+              const nodeColor = isFaulty ? "#c05252" : color;
 
               return (
                 <g key={model.modelId}>
-                  {/* Outer glow ring */}
-                  <motion.circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={16}
-                    fill="none"
-                    stroke={nodeColor}
-                    strokeWidth={1}
-                    opacity={0.3}
-                    animate={{
-                      r: [14, 18, 14],
-                      opacity: [0.2, 0.4, 0.2],
-                    }}
-                    transition={{
-                      duration: 2.5,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  />
-
                   {/* Main node circle */}
                   <motion.circle
                     cx={pos.x}
@@ -152,9 +136,6 @@ export function ValidatorNetworkGraph() {
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.4 }}
-                    style={{
-                      filter: `drop-shadow(0 0 6px ${nodeColor})`,
-                    }}
                   />
 
                   {/* Confidence indicator arc */}
@@ -167,21 +148,8 @@ export function ValidatorNetworkGraph() {
                     strokeWidth={2}
                     strokeDasharray={`${2 * Math.PI * 8 * model.confidence} ${2 * Math.PI * 8}`}
                     strokeDashoffset={2 * Math.PI * 8 * 0.25}
-                    opacity={0.7}
+                    opacity={0.6}
                   />
-
-                  {/* Faulty indicator */}
-                  {isFaulty && (
-                    <text
-                      x={pos.x}
-                      y={pos.y - 16}
-                      textAnchor="middle"
-                      fontSize={9}
-                      fill="#ff0080"
-                    >
-                      ⚠
-                    </text>
-                  )}
 
                   {/* Label */}
                   <text
@@ -189,9 +157,9 @@ export function ValidatorNetworkGraph() {
                     y={pos.y + 24}
                     textAnchor="middle"
                     fontSize={8}
-                    fill={nodeColor}
-                    opacity={0.9}
-                    fontFamily="JetBrains Mono, monospace"
+                    fill={isFaulty ? "#c05252" : "#5f6b7f"}
+                    opacity={0.85}
+                    fontFamily="var(--font-mono)"
                   >
                     {model.modelId}
                   </text>
@@ -203,21 +171,18 @@ export function ValidatorNetworkGraph() {
       )}
 
       {/* Legend */}
-      <div className="flex justify-center gap-4 mt-2 text-xs text-gray-600">
-        <div className="flex items-center gap-1">
-          <div className="w-6 border-t border-cyan-400" />
+      <div className="flex flex-wrap justify-center gap-4 mt-3 text-xs text-ink-mute">
+        <div className="flex items-center gap-2">
+          <div className="w-6 border-t border-accent" />
           <span>High agreement</span>
         </div>
-        <div className="flex items-center gap-1">
-          <div
-            className="w-6 border-t border-dashed"
-            style={{ borderColor: "#666" }}
-          />
+        <div className="flex items-center gap-2">
+          <div className="w-6 border-t border-dashed border-line-strong" />
           <span>Low agreement</span>
         </div>
-        <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rounded-full bg-pink-500" />
-          <span>Faulty node</span>
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-[rgba(192,82,82,0.7)]" />
+          <span>Flagged node</span>
         </div>
       </div>
     </div>

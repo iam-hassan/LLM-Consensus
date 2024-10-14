@@ -1,6 +1,14 @@
-import { LLMRawResponse } from "./openRouterService";
+import { LLMRawResponse, generateResponse } from "./openRouterService";
 import { PBFTState } from "./consensusEngine";
 import { LLM_MODELS } from "../config/models";
+import { OpenRouter } from "@openrouter/sdk";
+import * as dotenv from "dotenv";
+
+dotenv.config();
+
+const openrouter = new OpenRouter({
+  apiKey: process.env.OPENROUTER_API_KEY || "",
+});
 
 export interface ForcedConsensusResult {
   finalAnswer: string;
@@ -14,7 +22,11 @@ export async function runForcedConsensus(
   currentResponses: LLMRawResponse[],
   finalPBFTState: PBFTState,
   reputationScores: Record<string, number>,
-  roundsCompleted: number
+  roundsCompleted: number,
+  bestRoundAnswer?: string,
+  bestRoundNumber?: number,
+  bestRoundScore?: number,
+  bestRoundMiddleGrounds?: string[]
 ): Promise<ForcedConsensusResult> {
   console.log("[Forced Consensus] Synthesizing final answer from weighted votes");
 
@@ -40,15 +52,37 @@ export async function runForcedConsensus(
     }
   }
 
-  // Find the model with the highest weight
-  const validResponses = currentResponses.filter(r => !finalPBFTState.faultyNodes.includes(r.modelId));
-  const sortedResponses = validResponses.sort((a, b) => (weightedVotes[b.modelId] || 0) - (weightedVotes[a.modelId] || 0));
+  const peakInfo = bestRoundNumber !== undefined && bestRoundScore !== undefined
+    ? `Peak: Round ${bestRoundNumber} at ${(bestRoundScore * 100).toFixed(1)}%`
+    : "";
 
-  // The final answer is primarily derived from the highest weighted valid response,
-  // appended with a forced consensus notice.
-  const topResponse = sortedResponses[0];
-  const finalAnswer = topResponse 
-    ? `[FORCED CONSENSUS SYNTHESIS (Threshold not met naturally)]\n\n${topResponse.answer}`
+  let synthesizedAnswer = "";
+
+  // If we have middle grounds, use a synthesis model to combine them
+  if (bestRoundMiddleGrounds && bestRoundMiddleGrounds.length > 0) {
+    const middleGroundList = bestRoundMiddleGrounds.map((m, i) => `${i + 1}. ${m}`).join("\n");
+    const synthesisPrompt = `Multiple AI validators debated this question: "${userPrompt}"
+
+They proposed these middle ground positions:
+${middleGroundList}
+
+Write one final consensus answer that incorporates all these positions.
+Be concise, balanced, and factual. Do not say "forced consensus" or mention the process.
+Output only your answer, nothing else.`;
+
+    try {
+      const synthesisModel = LLM_MODELS.find(m => m.id.includes("gpt-oss")) || LLM_MODELS[0];
+      const result = await generateResponse(synthesisModel, synthesisPrompt);
+      synthesizedAnswer = result.answer;
+    } catch (err: any) {
+      console.error("[Forced Consensus] Synthesis model failed, falling back:", err.message);
+    }
+  }
+
+  // Fallback to best round answer if synthesis failed
+  const finalAnswerBase = synthesizedAnswer || bestRoundAnswer || "";
+  const finalAnswer = finalAnswerBase
+    ? `[FORCED CONSENSUS SYNTHESIS (Threshold not met naturally. ${peakInfo})]\n\n${finalAnswerBase}`
     : "Error: No valid models remaining to synthesize a forced consensus.";
 
   return {

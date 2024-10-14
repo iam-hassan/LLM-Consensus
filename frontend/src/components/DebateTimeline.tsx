@@ -8,28 +8,24 @@ export function DebateTimeline() {
 
   if (rounds.length === 0) {
     return (
-      <div className="glass-card p-6 flex items-center justify-center h-32">
-        <p className="text-gray-500 text-sm">Debate rounds will appear here...</p>
+      <div className="surface-card p-6 flex items-center justify-center h-32">
+        <p className="text-ink-mute text-sm">Debate rounds will appear here...</p>
       </div>
     );
   }
 
   return (
-    <div className="glass-card p-4">
-      <h3 className="text-sm font-semibold text-gray-300 mb-4">
-        Debate Timeline
-      </h3>
+    <div className="surface-card p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Debate timeline</h3>
+          <p className="text-xs text-ink-mute">Reasoning evolution across rounds</p>
+        </div>
+        <span className="chip">{rounds.length} rounds</span>
+      </div>
 
-      <div className="relative">
-        {/* Connecting line */}
-        <div
-          className="absolute left-4 top-4 bottom-4 w-px"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(0,245,255,0.6), rgba(191,0,255,0.3))",
-          }}
-        />
-
+      <div className="relative pl-6">
+        <div className="absolute left-2 top-2 bottom-2 w-px bg-line" />
         <div className="space-y-4">
           <AnimatePresence>
             {rounds.map((round, idx) => {
@@ -44,127 +40,107 @@ export function DebateTimeline() {
                   key={round.roundNumber}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex items-start gap-4 pl-0"
+                  transition={{ delay: idx * 0.08 }}
+                  className="relative"
                 >
-                  {/* Round node */}
                   <div
-                    className="relative z-10 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold font-mono"
+                    className="absolute left-0 top-5 w-3 h-3 rounded-full border"
                     style={{
                       background: isComplete
-                        ? "rgba(0, 245, 255, 0.2)"
-                        : "rgba(191, 0, 255, 0.15)",
-                      border: `1px solid ${
-                        isComplete
-                          ? "rgba(0, 245, 255, 0.5)"
-                          : "rgba(191, 0, 255, 0.4)"
-                      }`,
-                      color: isComplete ? "#00f5ff" : "#bf00ff",
-                      boxShadow: `0 0 8px ${
-                        isComplete
-                          ? "rgba(0,245,255,0.3)"
-                          : "rgba(191,0,255,0.2)"
-                      }`,
+                        ? "rgb(var(--accent))"
+                        : "rgb(var(--surface))",
+                      borderColor: isComplete
+                        ? "rgb(var(--accent))"
+                        : "rgb(var(--line-strong))",
+                      boxShadow: isComplete
+                        ? "0 0 0 4px rgba(75, 102, 255, 0.12)"
+                        : "none",
                     }}
-                  >
-                    {round.roundNumber}
-                  </div>
+                  />
 
-                  {/* Round details */}
-                  <div className="flex-1 glass-dark p-3 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-gray-300">
-                        Round {round.roundNumber}
-                      </span>
-                      <span
-                        className="text-xs font-mono px-2 py-0.5 rounded"
-                        style={{
-                          background: isComplete
-                            ? "rgba(0,245,255,0.1)"
-                            : "rgba(191,0,255,0.1)",
-                          color: isComplete ? "#00f5ff" : "#bf00ff",
-                        }}
-                      >
-                        {round.phase.replace("_", " ").toUpperCase()}
-                      </span>
+                  <div className="surface-card-soft p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div>
+                        <p className="text-xs text-ink-mute uppercase tracking-[0.2em]">
+                          Round {round.roundNumber}
+                        </p>
+                        <p className="text-sm font-semibold text-ink">
+                          {round.phase.replace("_", " ")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`badge ${round.pbftValid ? "badge-success" : "badge-danger"}`}>
+                          PBFT {round.pbftValid ? "valid" : "invalid"}
+                        </span>
+                        <span className={`badge ${round.thresholdMet ? "badge-success" : "badge-warning"}`}>
+                          Threshold {round.thresholdMet ? "met" : "pending"}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Stats */}
-                    <div className="grid grid-cols-3 gap-2 mb-2 text-center">
-                      <div>
-                        <div
-                          className="text-sm font-bold font-mono"
-                          style={{
-                            color:
-                              scorePercent >= 66.67 ? "#00f5ff" : "#ff6b00",
-                          }}
-                        >
+                    <div className="grid grid-cols-3 gap-3 text-center mb-3">
+                      <div className="surface-card-soft p-2">
+                        <p className="text-sm font-semibold text-ink">
                           {scorePercent.toFixed(1)}%
-                        </div>
-                        <div className="text-xs text-gray-600">Score</div>
+                        </p>
+                        <p className="text-[11px] text-ink-mute">Score</p>
                       </div>
-                      <div>
-                        <div className="text-sm font-bold font-mono text-green-400">
+                      <div className="surface-card-soft p-2">
+                        <p className="text-sm font-semibold text-ink">
                           {round.validNodes.length}
-                        </div>
-                        <div className="text-xs text-gray-600">Valid</div>
+                        </p>
+                        <p className="text-[11px] text-ink-mute">Valid</p>
                       </div>
-                      <div>
-                        <div className="text-sm font-bold font-mono text-red-400">
+                      <div className="surface-card-soft p-2">
+                        <p className="text-sm font-semibold text-ink">
                           {round.faultyNodes.length}
-                        </div>
-                        <div className="text-xs text-gray-600">Faulty</div>
+                        </p>
+                        <p className="text-[11px] text-ink-mute">Flagged</p>
                       </div>
                     </div>
 
-                    {/* Score bar */}
-                    <div className="progress-bar">
+                    <div className="h-2 rounded-full bg-surface-3 overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-1000"
                         style={{
                           width: `${Math.min(100, scorePercent)}%`,
-                          background:
-                            scorePercent >= 66.67
-                              ? "linear-gradient(90deg, #00f5ff, #00f5ff66)"
-                              : "linear-gradient(90deg, #ff6b00, #ff6b0066)",
+                          background: isComplete
+                            ? "linear-gradient(90deg, rgba(75,102,255,0.9), rgba(75,102,255,0.4))"
+                            : "linear-gradient(90deg, rgba(192,138,42,0.9), rgba(192,138,42,0.35))",
                         }}
                       />
                     </div>
 
-                    {/* Faulty models */}
-                    {round.faultyNodes.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {round.faultyNodes.map((node) => (
-                          <span
-                            key={node}
-                            className="text-xs px-1.5 py-0.5 rounded font-mono"
-                            style={{
-                              background: "rgba(255,0,128,0.1)",
-                              color: "#ff0080",
-                              border: "1px solid rgba(255,0,128,0.2)",
-                            }}
-                          >
-                            ⚠ {node}
-                          </span>
-                        ))}
-                      </div>
+                    {round.critiques?.length > 0 && (
+                      <details className="mt-3">
+                        <summary className="text-xs text-ink-mute cursor-pointer hover:text-ink transition-colors">
+                          View critique exchanges ({round.critiques.length})
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          {round.critiques.map((critique, index) => (
+                            <div key={`${critique.sourceModelId}-${index}`} className="surface-card-soft p-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-mute">
+                                <span className="font-mono">
+                                  {critique.sourceModelId} {"->"} {critique.targetModel}
+                                </span>
+                                <span>{Math.round(critique.agreementScore * 100)}% agreement</span>
+                              </div>
+                               <p className="text-xs text-ink-soft mt-1">{critique.critique}</p>
+                              {critique.suggestedMiddleGround && (
+                                <p className="text-[11px] text-accent mt-1">
+                                  Middle ground: {critique.suggestedMiddleGround}
+                                </p>
+                              )}
+                              {critique.contradictions?.length > 0 && (
+                                <p className="text-[11px] text-danger mt-1">
+                                  Contradictions: {critique.contradictions.join("; ")}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     )}
-
-                    {/* PBFT validity */}
-                    <div className="mt-1 text-xs font-mono text-gray-600">
-                      PBFT:{" "}
-                      <span
-                        style={{ color: round.pbftValid ? "#00ff88" : "#ff0080" }}
-                      >
-                        {round.pbftValid ? "n≥3f+1 ✓" : "n<3f+1 ✗"}
-                      </span>
-                      {" "}| Threshold:{" "}
-                      <span
-                        style={{ color: round.thresholdMet ? "#00ff88" : "#ff6b00" }}
-                      >
-                        {round.thresholdMet ? "Met ✓" : "Not met"}
-                      </span>
-                    </div>
                   </div>
                 </motion.div>
               );
