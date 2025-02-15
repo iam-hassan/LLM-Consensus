@@ -1,6 +1,20 @@
 # LLM Consensus Chain
 
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Solidity](https://img.shields.io/badge/Solidity-Hardhat-363636?logo=solidity&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Logs%20%2B%20History-3FCF8E?logo=supabase&logoColor=white)
+![Ethereum](https://img.shields.io/badge/Ethereum-Finalized%20Answers-3C3C3D?logo=ethereum&logoColor=white)
+
 A decentralized multi-agent AI consensus system: 7 LLMs deliberate via PBFT-inspired consensus, detect hallucinations, and finalize answers immutably on Ethereum.
+
+## Highlights
+
+- **7 parallel LLM agents** via OpenRouter, each with its own reasoning trace.
+- **Reasoning comparison engine** that scores agreement and flags outliers.
+- **PBFT-inspired consensus** (`n >= 3f + 1`, 66.67% weighted threshold) with a forced-consensus fallback.
+- **On-chain finalization** through a Solidity smart contract (local Hardhat or Sepolia).
+- **History and audit logs** stored in Supabase, streamed to the Next.js 15 dashboard over REST + WebSocket.
 
 ## Architecture
 
