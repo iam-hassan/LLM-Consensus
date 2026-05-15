@@ -1,4 +1,4 @@
-import { LLMRawResponse, queryAllModels, runCritiqueRound, CritiqueResult } from "../services/openRouterService";
+import { LLMRawResponse, queryAllModels, runCritiqueRound, runRevisionRound, CritiqueResult, RevisionResult } from "../services/openRouterService";
 import { runPBFTPhase, updateReputationScores, PBFTState } from "../services/consensusEngine";
 import { runForcedConsensus } from "../services/forcedConsensus";
 import { submitConsensusToBlockchain } from "../services/blockchainService";
@@ -62,6 +62,14 @@ export async function orchestrateConsensus(
   let finalPBFTState: PBFTState | null = null;
   const roundHistory: OrchestrationResult["roundHistory"] = [];
   let roundsCompleted = 0;
+  let priorCritiqueResults: CritiqueResult[] = [];
+  let priorRevisions: RevisionResult[] = [];
+
+  // Track best round for forced consensus fallback
+  let bestRoundScore = 0;
+  let bestRoundNumber = 0;
+  let bestRoundTopAnswer = "";
+  let bestRoundMiddleGrounds: string[] = [];
 
   // ============================================================
   // STEP 1 & 2: PRE-PREPARE PHASE
@@ -107,7 +115,7 @@ export async function orchestrateConsensus(
       ? round1
       : await db.createRound(sessionId, roundNum);
 
-    // Save model responses to DB
+    // Save model responses to DB (round 1 only)
     if (roundNum === 1) {
       for (const resp of currentResponses) {
         await db.createModelResponse(roundRecord.id, {
@@ -171,6 +179,61 @@ export async function orchestrateConsensus(
           }
         }
       }
+      priorCritiqueResults = critiqueResults;
+    }
+
+    // DELIBERATION PHASE: Models revise their answers based on critiques
+    if (roundNum < PBFT_CONFIG.forcedConsensusRound) {
+      broadcastToSession(sessionId, {
+        type: "pbft_phase_change",
+        sessionId,
+        payload: {
+          phase: "prepare",
+          round: roundNum,
+          message: `Round ${roundNum}: Models revising answers based on feedback...`,
+        },
+      });
+
+      // Extract suggested middle grounds from all critiques
+      const middleGrounds: string[] = [];
+      for (const cr of critiqueResults) {
+        for (const c of cr.critiques) {
+          if (c.suggestedMiddleGround && c.suggestedMiddleGround.trim().length > 0) {
+            middleGrounds.push(c.suggestedMiddleGround);
+          }
+        }
+      }
+
+      const revisionResults = await runRevisionRound(
+        userPrompt,
+        currentResponses,
+        critiqueResults,
+        middleGrounds,
+        (modelId, result) => {
+          broadcastToSession(sessionId, {
+            type: "model_revision",
+            sessionId,
+            payload: {
+              roundId: roundRecord.id,
+              roundNumber: roundNum,
+              modelId,
+              revisedAnswer: result.revisedAnswer.slice(0, 200),
+              revisedConfidence: result.revisedConfidence,
+            },
+          });
+        }
+      );
+
+      // Update currentResponses with revised answers for PBFT scoring
+      for (const rev of revisionResults) {
+        const resp = currentResponses.find((r) => r.modelId === rev.modelId);
+        if (resp) {
+          resp.answer = rev.revisedAnswer;
+          resp.reasoning = rev.revisedReasoning;
+          resp.confidence = rev.revisedConfidence;
+        }
+      }
+      priorRevisions = revisionResults;
     }
 
     // COMMIT PHASE: Run PBFT analysis
@@ -246,6 +309,32 @@ export async function orchestrateConsensus(
       faultyCount: finalPBFTState.faultyNodes.length,
     });
 
+    // Track best round for forced consensus fallback
+    if (finalPBFTState && finalPBFTState.consensusScore > bestRoundScore) {
+      bestRoundScore = finalPBFTState.consensusScore;
+      bestRoundNumber = roundNum;
+      const faultyNodes = finalPBFTState.faultyNodes;
+      const validForBest = currentResponses.filter(
+        (r) => !faultyNodes.includes(r.modelId)
+      );
+      const sortedForBest = validForBest.sort((a, b) => {
+        const repA = reputationScores[a.modelId] || 1;
+        const repB = reputationScores[b.modelId] || 1;
+        return b.confidence * repB - a.confidence * repA;
+      });
+      bestRoundTopAnswer = sortedForBest[0]?.answer || "";
+
+      // Collect middle grounds from this round's critiques
+      bestRoundMiddleGrounds = [];
+      for (const cr of critiqueResults) {
+        for (const c of cr.critiques) {
+          if (c.suggestedMiddleGround && c.suggestedMiddleGround.trim().length > 0) {
+            bestRoundMiddleGrounds.push(c.suggestedMiddleGround);
+          }
+        }
+      }
+    }
+
     broadcastToSession(sessionId, {
       type: "round_complete",
       sessionId,
@@ -257,6 +346,8 @@ export async function orchestrateConsensus(
         faultyNodes: finalPBFTState.faultyNodes,
         pbftValid: finalPBFTState.pbftValid,
         thresholdMet: finalPBFTState.thresholdMet,
+        similarityMatrix: finalPBFTState.similarityMatrix,
+        agreementMatrix: finalPBFTState.agreementMatrix,
       },
     });
 
@@ -270,17 +361,6 @@ export async function orchestrateConsensus(
     if (roundNum >= PBFT_CONFIG.forcedConsensusRound) {
       console.log(`[Orchestrator] Activating forced consensus at round ${roundNum}`);
       break;
-    }
-
-    // Otherwise update responses with revised reasoning for next round
-    for (const resp of currentResponses) {
-      const critiqueResult = critiqueResults.find(
-        (c) => c.sourceModelId === resp.modelId
-      );
-      if (critiqueResult && critiqueResult.revisedReasoning) {
-        resp.reasoning = critiqueResult.revisedReasoning;
-        resp.confidence = critiqueResult.revisedConfidence;
-      }
     }
   }
 
@@ -307,7 +387,11 @@ export async function orchestrateConsensus(
       currentResponses,
       finalPBFTState!,
       reputationScores,
-      roundsCompleted
+      roundsCompleted,
+      bestRoundTopAnswer,
+      bestRoundNumber,
+      bestRoundScore,
+      bestRoundMiddleGrounds
     );
 
     finalAnswer = forcedResult.finalAnswer;
@@ -341,6 +425,7 @@ export async function orchestrateConsensus(
       consensusScore: finalConsensusScore,
       roundsCompleted,
       faultyModels: finalFaultyModels,
+      participatingModels: currentResponses.map((r) => r.modelId),
     },
   });
 

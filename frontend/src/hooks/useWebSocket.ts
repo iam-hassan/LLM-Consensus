@@ -10,7 +10,13 @@ const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:4000";
 export function useWebSocket(sessionId: string | null) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const sessionIdRef = useRef(sessionId);
   const store = useConsensusStore();
+
+  // Keep sessionIdRef in sync so onopen/close handlers always see current value
+  useEffect(() => {
+    sessionIdRef.current = sessionId;
+  }, [sessionId]);
 
   const handleMessage = useCallback(
     (event: MessageEvent) => {
@@ -59,12 +65,22 @@ export function useWebSocket(sessionId: string | null) {
                   critique: c.critique,
                   agreementScore: c.agreementScore,
                   contradictions: c.contradictions || [],
+                  keyDisagreement: c.keyDisagreement || "",
+                  suggestedMiddleGround: c.suggestedMiddleGround || "",
                 });
               }
             }
             store.addEventLog(
               "critique_result",
               `Model ${payload.sourceModelId} submitted critiques for Round ${payload.roundNumber}`,
+              "info"
+            );
+            break;
+
+          case "model_revision":
+            store.addEventLog(
+              "model_revision",
+              `Model ${payload.modelId} revised its answer (Round ${payload.roundNumber}, ${(payload.revisedConfidence * 100).toFixed(0)}% confidence)`,
               "info"
             );
             break;
@@ -102,6 +118,12 @@ export function useWebSocket(sessionId: string | null) {
               pbftValid: payload.pbftValid,
               thresholdMet: payload.thresholdMet,
             });
+            if (payload.similarityMatrix) {
+              store.setSimilarityMatrix(payload.similarityMatrix);
+            }
+            if (payload.agreementMatrix) {
+              store.setAgreementMatrix(payload.agreementMatrix);
+            }
             store.addEventLog(
               "round_complete",
               `Round ${payload.round} complete. Score: ${(payload.consensusScore * 100).toFixed(1)}%`,
@@ -114,6 +136,7 @@ export function useWebSocket(sessionId: string | null) {
               finalAnswer: payload.finalAnswer,
               consensusScore: payload.consensusScore,
               faultyModels: payload.faultyModels,
+              participatingModels: payload.participatingModels || [],
             });
             store.addEventLog(
               "consensus_reached",
@@ -159,9 +182,9 @@ export function useWebSocket(sessionId: string | null) {
 
     ws.onopen = () => {
       store.setWsConnected(true);
-      // Subscribe to current session
-      if (sessionId) {
-        ws.send(JSON.stringify({ type: "subscribe", sessionId }));
+      const sid = sessionIdRef.current;
+      if (sid && sid !== "undefined") {
+        ws.send(JSON.stringify({ type: "subscribe", sessionId: sid }));
       }
     };
 
@@ -176,7 +199,7 @@ export function useWebSocket(sessionId: string | null) {
     ws.onerror = () => {
       store.setWsConnected(false);
     };
-  }, [sessionId, handleMessage, store]);
+  }, [handleMessage, store]);
 
   // Subscribe to a new session after WS is already open
   const subscribeToSession = useCallback((newSessionId: string) => {
@@ -195,7 +218,8 @@ export function useWebSocket(sessionId: string | null) {
 
   // Re-subscribe when sessionId changes
   useEffect(() => {
-    if (sessionId && wsRef.current?.readyState === WebSocket.OPEN) {
+    if (!sessionId || sessionId === "undefined") return;
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "subscribe", sessionId }));
     }
   }, [sessionId]);

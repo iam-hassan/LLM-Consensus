@@ -25,6 +25,8 @@ export interface CritiqueData {
   critique: string;
   agreementScore: number;
   contradictions: string[];
+  keyDisagreement?: string;
+  suggestedMiddleGround?: string;
 }
 
 export interface RoundData {
@@ -85,6 +87,7 @@ export interface ConsensusState {
 
   // Similarity & hallucination
   similarityMatrix: Record<string, Record<string, number>>;
+  agreementMatrix: Record<string, Record<string, number>>;
   hallucinationDetails: Array<{
     modelId: string;
     isHallucinating: boolean;
@@ -139,6 +142,7 @@ export interface ConsensusActions {
   }) => void;
   setBlockchain: (data: BlockchainData) => void;
   setSimilarityMatrix: (matrix: Record<string, Record<string, number>>) => void;
+  setAgreementMatrix: (matrix: Record<string, Record<string, number>>) => void;
   addEventLog: (
     type: string,
     message: string,
@@ -166,6 +170,7 @@ const initialState: ConsensusState = {
   faultyModels: [],
   blockchain: null,
   similarityMatrix: {},
+  agreementMatrix: {},
   hallucinationDetails: [],
   eventLog: [],
   wsConnected: false,
@@ -227,10 +232,24 @@ export const useConsensusStore = create<ConsensusState & ConsensusActions>(
 
     updateRoundPBFT: (roundNumber, data) =>
       set((state) => {
-        const rounds = state.rounds.map((r) =>
-          r.roundNumber === roundNumber ? { ...r, ...data } : r
-        );
-        return { rounds };
+        const rounds = [...state.rounds];
+        let round = rounds.find((r) => r.roundNumber === roundNumber);
+        if (!round) {
+          round = {
+            roundNumber,
+            consensusScore: 0,
+            phase: "pre_prepare",
+            responses: [],
+            critiques: [],
+            validNodes: [],
+            faultyNodes: [],
+            pbftValid: false,
+            thresholdMet: false,
+          };
+          rounds.push(round);
+        }
+        const updated = { ...round, ...data };
+        return { rounds: rounds.map((r) => (r.roundNumber === roundNumber ? updated : r)), currentRound: roundNumber };
       }),
 
     markHallucination: (modelId, severity, details, score, round) =>
@@ -288,6 +307,8 @@ export const useConsensusStore = create<ConsensusState & ConsensusActions>(
     setBlockchain: (data) => set({ blockchain: data }),
 
     setSimilarityMatrix: (matrix) => set({ similarityMatrix: matrix }),
+
+    setAgreementMatrix: (matrix) => set({ agreementMatrix: matrix }),
 
     addEventLog: (type, message, severity = "info") =>
       set((state) => ({

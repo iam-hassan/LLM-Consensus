@@ -4,167 +4,181 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useConsensusStore, ModelResponseData } from "@/store/consensusStore";
 
 const MODEL_COLORS: Record<string, string> = {
-  nemotron: "#00f5ff",
-  deepseek: "#bf00ff",
-  gemma: "#00ff88",
-  minimax: "#ff6b00",
-  qwen: "#ff0080",
-  llama: "#ffd700",
-  "gpt-oss": "#7c3aed",
+  nemotron: "#4b66ff",
+  deepseek: "#8a6cff",
+  gemma: "#3cb08c",
+  minimax: "#f0a34b",
+  qwen: "#e07ba6",
+  llama: "#9b8afb",
+  "gpt-oss": "#4b91c7",
 };
 
-const MODEL_ICONS: Record<string, string> = {
-  nemotron: "⚡",
-  deepseek: "🔍",
-  gemma: "🌐",
-  minimax: "🎯",
-  qwen: "⚙",
-  llama: "🦙",
-  "gpt-oss": "🤖",
-};
+function getAgreementLabel(score: number | null) {
+  if (score === null) return "Awaiting";
+  if (score >= 0.7) return "Aligned";
+  if (score >= 0.5) return "Mixed";
+  return "Divergent";
+}
 
-function ModelCard({ response, round }: { response: ModelResponseData; round: number }) {
+function ModelCard({
+  response,
+  agreementScore,
+}: {
+  response: ModelResponseData;
+  agreementScore: number | null;
+}) {
   const color = MODEL_COLORS[response.modelId] || "#00f5ff";
-  const icon = MODEL_ICONS[response.modelId] || "🤖";
   const isHallucinating = response.isHallucinating;
+  const agreementLabel = getAgreementLabel(agreementScore);
+  const agreementPercent =
+    agreementScore === null ? "--" : `${Math.round(agreementScore * 100)}%`;
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="glass-card p-4 relative overflow-hidden"
+      className="surface-card p-4 relative overflow-hidden"
       style={{
         borderColor: isHallucinating
-          ? "rgba(255, 0, 128, 0.4)"
-          : `${color}22`,
-        boxShadow: isHallucinating
-          ? "0 0 20px rgba(255, 0, 128, 0.2)"
-          : `0 0 20px ${color}11`,
+          ? "rgba(192, 82, 82, 0.35)"
+          : `${color}33`,
       }}
     >
-      {/* Hallucination warning overlay */}
-      {isHallucinating && (
-        <div className="absolute top-0 right-0 bg-red-500/20 text-red-400 text-xs px-2 py-1 rounded-bl-lg font-mono flex items-center gap-1">
-          <span>⚠</span>
-          <span>
-            {response.hallucinationSeverity?.toUpperCase() || "FLAGGED"}
-          </span>
-        </div>
-      )}
+      <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: color }} />
 
-      {/* Model header */}
       <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="text-sm font-semibold text-ink">{response.displayName}</p>
+          <p className="text-xs text-ink-mute font-mono">{response.modelId}</p>
+        </div>
         <div className="flex items-center gap-2">
-          <span className="text-lg">{icon}</span>
-          <div>
-            <p
-              className="text-sm font-bold"
-              style={{ color }}
-            >
-              {response.displayName}
+          {isHallucinating ? (
+            <span className="badge badge-danger">Flagged</span>
+          ) : (
+            <span className="badge badge-success">Stable</span>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <div className="flex items-center justify-between text-xs text-ink-mute mb-1">
+            <span>Confidence</span>
+            <span>{Math.round(response.confidence * 100)}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-surface-3 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${response.confidence * 100}%` }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="h-full rounded-full"
+              style={{
+                background: `linear-gradient(90deg, ${color}, ${color}55)`,
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="surface-card-soft p-2">
+            <p className="text-ink-mute uppercase tracking-[0.18em]">Alignment</p>
+            <p className="text-sm font-semibold text-ink mt-1">
+              {agreementLabel}
             </p>
-            <p className="text-xs text-gray-500 font-mono">{response.modelId}</p>
+            <p className="text-ink-mute font-mono">{agreementPercent}</p>
           </div>
-        </div>
-        <div className="text-right">
-          <div className="text-lg font-bold" style={{ color }}>
-            {(response.confidence * 100).toFixed(0)}%
+          <div className="surface-card-soft p-2">
+            <p className="text-ink-mute uppercase tracking-[0.18em]">Latency</p>
+            <p className="text-sm font-semibold text-ink mt-1">
+              {response.processingTimeMs}ms
+            </p>
+            <p className="text-ink-mute font-mono">response time</p>
           </div>
-          <div className="text-xs text-gray-500">confidence</div>
         </div>
       </div>
 
-      {/* Confidence bar */}
-      <div className="progress-bar mb-3">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${response.confidence * 100}%` }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="h-full rounded-full"
-          style={{
-            background: isHallucinating
-              ? "linear-gradient(90deg, #ff0080, #ff006688)"
-              : `linear-gradient(90deg, ${color}, ${color}88)`,
-            boxShadow: `0 0 8px ${isHallucinating ? "#ff0080" : color}44`,
-          }}
-        />
-      </div>
-
-      {/* Error state */}
       {response.error ? (
-        <div className="text-red-400 text-xs font-mono bg-red-950/30 p-2 rounded">
-          Error: {response.error}
+        <div className="mt-3 text-xs text-danger bg-[rgba(192,82,82,0.12)] border border-[rgba(192,82,82,0.2)] p-2 rounded">
+          {response.error}
         </div>
       ) : (
         <>
-          {/* Answer */}
-          <div className="mb-3">
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Answer</p>
-            <p className="text-sm text-gray-300 leading-relaxed line-clamp-4">
+          <div className="mt-4">
+            <p className="text-xs uppercase tracking-[0.18em] text-ink-mute mb-2">
+              Answer
+            </p>
+            <p className="text-sm text-ink-soft leading-relaxed line-clamp-4">
               {response.answer}
             </p>
           </div>
 
-          {/* Reasoning (collapsed) */}
-          <details className="group">
-            <summary className="text-xs text-gray-500 cursor-pointer hover:text-gray-300 transition-colors list-none flex items-center gap-1">
-              <span className="group-open:rotate-90 transition-transform inline-block">▶</span>
-              View Reasoning
+          <details className="group mt-3">
+            <summary className="text-xs text-ink-mute cursor-pointer hover:text-ink transition-colors flex items-center justify-between">
+              <span>Reasoning details</span>
+              <span className="text-[11px]">Expand</span>
             </summary>
-            <div className="mt-2 text-xs text-gray-400 leading-relaxed font-mono bg-black/30 p-2 rounded max-h-40 overflow-y-auto">
+            <div className="mt-2 text-xs text-ink-soft leading-relaxed bg-surface-2 p-3 rounded-lg max-h-44 overflow-y-auto">
               {response.reasoning}
             </div>
           </details>
 
-          {/* Hallucination details */}
           {isHallucinating && response.hallucinationDetails && (
-            <div className="mt-2 text-xs text-red-400 bg-red-950/20 p-2 rounded border border-red-500/20">
-              <span className="font-semibold">Detection:</span>{" "}
-              {response.hallucinationDetails}
+            <div className="mt-3 text-xs text-danger bg-[rgba(192,82,82,0.1)] p-2 rounded border border-[rgba(192,82,82,0.2)]">
+              <span className="font-semibold">Detection:</span> {response.hallucinationDetails}
             </div>
           )}
         </>
       )}
-
-      {/* Processing time */}
-      <div className="mt-2 text-xs text-gray-600 font-mono text-right">
-        {response.processingTimeMs}ms
-      </div>
     </motion.div>
   );
 }
 
 export function ModelResponseGrid() {
-  const { rounds, currentRound } = useConsensusStore();
+  const { rounds, currentRound, similarityMatrix } = useConsensusStore();
 
   const currentRoundData = rounds.find((r) => r.roundNumber === currentRound);
   const responses = currentRoundData?.responses || [];
 
   if (responses.length === 0) {
     return (
-      <div className="glass-card p-8 flex flex-col items-center justify-center text-center">
-        <div className="text-4xl mb-3 animate-pulse-slow">🤖</div>
-        <p className="text-gray-400">Waiting for LLM validators to respond...</p>
+      <div className="surface-card p-8 flex flex-col items-center justify-center text-center">
+        <div className="w-12 h-12 rounded-full border border-line bg-surface-2 animate-pulse-soft" />
+        <p className="text-ink-soft mt-4 text-sm">
+          Waiting for validators to respond...
+        </p>
       </div>
     );
   }
 
+  const getAgreementScore = (modelId: string) => {
+    const row = similarityMatrix[modelId];
+    if (!row) return null;
+    const values = Object.entries(row)
+      .filter(([key]) => key !== modelId)
+      .map(([, value]) => value);
+    if (values.length === 0) return null;
+    const sum = values.reduce((acc, val) => acc + val, 0);
+    return sum / values.length;
+  };
+
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-gray-300">
-          Validator Responses
-          <span className="ml-2 text-xs text-gray-500">Round {currentRound}</span>
-        </h3>
-        <span className="text-xs text-gray-500">
-          {responses.length}/7 validators
-        </span>
+    <div className="surface-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Validator responses</h3>
+          <p className="text-xs text-ink-mute">Round {currentRound}</p>
+        </div>
+        <span className="chip">{responses.length}/7 validators</span>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <AnimatePresence>
           {responses.map((resp) => (
-            <ModelCard key={resp.modelId} response={resp} round={currentRound} />
+            <ModelCard
+              key={resp.modelId}
+              response={resp}
+              agreementScore={getAgreementScore(resp.modelId)}
+            />
           ))}
         </AnimatePresence>
       </div>

@@ -8,58 +8,59 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        neon: {
-          cyan: "#00f5ff",
-          purple: "#bf00ff",
-          green: "#00ff88",
-          orange: "#ff6b00",
-          pink: "#ff0080",
-        },
-        dark: {
-          950: "#030712",
-          900: "#0a0f1e",
-          800: "#0d1526",
-          700: "#111827",
-          600: "#1a2335",
-        },
+        canvas: "rgb(var(--bg) / <alpha-value>)",
+        "canvas-alt": "rgb(var(--bg-alt) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        "surface-2": "rgb(var(--surface-2) / <alpha-value>)",
+        "surface-3": "rgb(var(--surface-3) / <alpha-value>)",
+        glass: "var(--glass)",
+        line: "rgb(var(--line) / <alpha-value>)",
+        "line-strong": "rgb(var(--line-strong) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        "ink-soft": "rgb(var(--ink-soft) / <alpha-value>)",
+        "ink-mute": "rgb(var(--ink-mute) / <alpha-value>)",
+        accent: "rgb(var(--accent) / <alpha-value>)",
+        "accent-soft": "rgb(var(--accent-soft) / <alpha-value>)",
+        "accent-strong": "rgb(var(--accent-strong) / <alpha-value>)",
+        success: "rgb(var(--success) / <alpha-value>)",
+        warning: "rgb(var(--warning) / <alpha-value>)",
+        danger: "rgb(var(--danger) / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "monospace"],
+        sans: ["var(--font-sans)", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       animation: {
-        "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "glow-cyan": "glowCyan 2s ease-in-out infinite alternate",
-        "glow-purple": "glowPurple 2s ease-in-out infinite alternate",
-        "float": "float 6s ease-in-out infinite",
-        "scan": "scan 3s linear infinite",
+        "fade-in": "fadeIn 0.6s ease-out",
+        "rise-in": "riseIn 0.7s ease-out",
+        "float-slow": "floatSlow 10s ease-in-out infinite",
+        "pulse-soft": "pulseSoft 3.5s ease-in-out infinite",
       },
       keyframes: {
-        glowCyan: {
-          "0%": { boxShadow: "0 0 5px #00f5ff, 0 0 10px #00f5ff" },
-          "100%": { boxShadow: "0 0 20px #00f5ff, 0 0 40px #00f5ff, 0 0 80px #00f5ff" },
+        fadeIn: {
+          "0%": { opacity: 0 },
+          "100%": { opacity: 1 },
         },
-        glowPurple: {
-          "0%": { boxShadow: "0 0 5px #bf00ff, 0 0 10px #bf00ff" },
-          "100%": { boxShadow: "0 0 20px #bf00ff, 0 0 40px #bf00ff, 0 0 80px #bf00ff" },
+        riseIn: {
+          "0%": { opacity: 0, transform: "translateY(12px)" },
+          "100%": { opacity: 1, transform: "translateY(0)" },
         },
-        float: {
-          "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-10px)" },
+        floatSlow: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-6px)" },
         },
-        scan: {
-          "0%": { transform: "translateY(-100%)" },
-          "100%": { transform: "translateY(100%)" },
+        pulseSoft: {
+          "0%, 100%": { opacity: 0.6 },
+          "50%": { opacity: 1 },
         },
       },
       backdropBlur: {
         xs: "2px",
       },
       boxShadow: {
-        "neon-cyan": "0 0 20px rgba(0, 245, 255, 0.5)",
-        "neon-purple": "0 0 20px rgba(191, 0, 255, 0.5)",
-        "neon-green": "0 0 20px rgba(0, 255, 136, 0.5)",
-        "glass": "0 8px 32px 0 rgba(0, 0, 0, 0.37)",
+        soft: "var(--shadow-1)",
+        lifted: "var(--shadow-2)",
+        ring: "0 0 0 1px rgba(79, 111, 255, 0.2)",
       },
     },
   },

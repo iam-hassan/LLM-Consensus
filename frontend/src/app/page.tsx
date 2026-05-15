@@ -17,7 +17,7 @@ import { ConsensusEvolutionChart, AgreementHeatmap } from "@/components/Charts";
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<
-    "responses" | "debate" | "network" | "analytics"
+    "responses" | "debate" | "network"
   >("responses");
 
   const { sessionId, status, userPrompt, wsConnected } = useConsensusStore();
@@ -33,185 +33,142 @@ export default function HomePage() {
   );
 
   const tabs = [
-    { id: "responses", label: "Validators", icon: "🤖" },
-    { id: "debate", label: "Debate", icon: "⚙" },
-    { id: "network", label: "Network", icon: "🕸" },
-    { id: "analytics", label: "Analytics", icon: "📊" },
+    { id: "responses", label: "Responses" },
+    { id: "debate", label: "Deliberation" },
+    { id: "network", label: "Network" },
   ] as const;
+
+  const statusTone =
+    status === "processing"
+      ? "badge-warning"
+      : status === "completed"
+      ? "badge-success"
+      : status === "failed"
+      ? "badge-danger"
+      : "badge-neutral";
+
+  const statusLabel =
+    status === "processing"
+      ? "Deliberating"
+      : status === "completed"
+      ? "Finalized"
+      : status === "failed"
+      ? "Error"
+      : "Idle";
 
   return (
     <main className="min-h-screen relative z-10">
-      {/* ========================================
-          HEADER
-          ======================================== */}
-      <header className="border-b border-gray-800/60 sticky top-0 z-50 backdrop-blur-xl bg-dark-950/80">
-        <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between">
-          {/* Logo */}
+      <header className="border-b border-line/70 sticky top-0 z-50 backdrop-blur-xl bg-canvas/80">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-4">
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center gap-3"
           >
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-lg"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(0,245,255,0.2), rgba(191,0,255,0.2))",
-                border: "1px solid rgba(0,245,255,0.3)",
-              }}
-            >
-              ⛓
-            </div>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-accent/20 via-accent/10 to-transparent border border-accent/20 shadow-soft" />
             <div>
-              <h1 className="text-base font-bold gradient-text-cyan-purple leading-none">
-                LLM Consensus Chain
-              </h1>
-              <p className="text-xs text-gray-600 leading-none mt-0.5">
-                Decentralized AI Validator Network
+              <h1 className="text-sm font-semibold text-ink">Consensus Lab</h1>
+              <p className="text-xs text-ink-mute">
+                Multi-agent reasoning workspace
               </p>
             </div>
           </motion.div>
 
-          {/* Status bar */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex items-center gap-4"
+            className="flex items-center gap-2 md:gap-3 flex-wrap justify-end"
           >
-            {/* WS Status */}
-            <div className="flex items-center gap-1.5 text-xs">
-              <div
-                className={`status-dot ${wsConnected ? "active" : "error"}`}
-              />
-              <span className="text-gray-500 hidden sm:inline">
-                {wsConnected ? "Live" : "Offline"}
-              </span>
-            </div>
-
-            {/* Session ID */}
-            {sessionId && (
-              <div className="hidden md:flex items-center gap-2 glass-dark px-3 py-1.5 rounded-lg">
-                <span className="text-xs text-gray-600">Session</span>
-                <span className="text-xs font-mono text-cyan-400">
-                  {sessionId.slice(0, 8)}...
-                </span>
-              </div>
+            <span className={`badge ${wsConnected ? "badge-success" : "badge-warning"}`}>
+              {wsConnected ? "Live" : "Offline"}
+            </span>
+            {status !== "idle" && (
+              <span className={`badge ${statusTone}`}>{statusLabel}</span>
             )}
-
-            {/* Processing indicator */}
-            <AnimatePresence>
-              {status === "processing" && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="flex items-center gap-2 glass-dark px-3 py-1.5 rounded-lg"
-                >
-                  <div
-                    className="w-3 h-3 border border-cyan-400 border-t-transparent rounded-full animate-spin"
-                  />
-                  <span className="text-xs neon-text-cyan font-mono">
-                    Deliberating
-                  </span>
-                </motion.div>
-              )}
-              {status === "completed" && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-                  style={{
-                    background: "rgba(0,255,136,0.1)",
-                    border: "1px solid rgba(0,255,136,0.3)",
-                  }}
-                >
-                  <span className="text-xs neon-text-green font-mono">
-                    ✓ Finalized
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Models count badge */}
-            <div
-              className="glass-dark px-3 py-1.5 rounded-lg text-xs font-mono"
-              style={{ color: "rgba(0,245,255,0.7)" }}
-            >
-              7 LLMs
-            </div>
+            {sessionId && (
+              <span className="chip font-mono">Session {sessionId.slice(0, 8)}...</span>
+            )}
+            <span className="chip">7 validators</span>
           </motion.div>
         </div>
       </header>
 
-      {/* ========================================
-          MAIN CONTENT
-          ======================================== */}
-      <div className="max-w-screen-2xl mx-auto px-4 py-4 space-y-4">
-
-        {/* Prompt + Phase row */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2">
-            <PromptInput onSubmit={handleConsensusStart} />
+      <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-8 space-y-10">
+        <section className="relative">
+          <div className="surface-card-strong subtle-grid p-6 md:p-10 overflow-hidden">
+            <div className="max-w-3xl mx-auto text-center space-y-4">
+              <div className="badge badge-neutral">Consensus Lab</div>
+              <h2 className="text-3xl md:text-4xl font-semibold text-ink">
+                A premium AI consensus laboratory for rigorous reasoning.
+              </h2>
+              <p className="text-sm md:text-base text-ink-soft">
+                Launch multi-agent deliberations, track consensus dynamics, and
+                verify outcomes with on-chain proofs.
+              </p>
+            </div>
+            <div className="max-w-3xl mx-auto mt-6">
+              <PromptInput onSubmit={handleConsensusStart} />
+            </div>
           </div>
-          <div>
-            <PhaseIndicator />
-          </div>
-        </div>
+        </section>
 
-        {/* Active prompt display */}
         <AnimatePresence>
           {userPrompt && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="glass-dark px-4 py-2 rounded-lg text-sm"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="surface-card-soft p-4 text-sm"
             >
-              <span className="text-gray-500 text-xs mr-2">Prompt:</span>
-              <span className="text-gray-300">{userPrompt}</span>
+              <p className="text-xs uppercase tracking-[0.2em] text-ink-mute mb-2">
+                Active prompt
+              </p>
+              <p className="text-ink-soft leading-relaxed">{userPrompt}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Main 3-col layout */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
-
-          {/* Left column: Consensus + Hallucination */}
-          <div className="xl:col-span-1 space-y-4">
+        <section className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             <ConsensusDashboard />
-            <HallucinationPanel />
           </div>
+          <div className="lg:col-span-5">
+            <PhaseIndicator />
+          </div>
+        </section>
 
-          {/* Center column: tabs (Responses / Debate / Network / Analytics) */}
-          <div className="xl:col-span-2 space-y-3">
-            {/* Tab bar */}
-            <div className="glass-dark rounded-lg p-1 flex gap-1">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  id={`tab-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200"
-                  style={{
-                    background:
+        <section className="grid gap-6 lg:grid-cols-2">
+          <HallucinationPanel />
+          <BlockchainPanel />
+        </section>
+
+        <section className="grid gap-6 xl:grid-cols-[1.6fr_0.9fr]">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-ink">Reasoning Workspace</h3>
+                <p className="text-xs text-ink-mute">
+                  Validator responses, deliberation, and network consensus
+                </p>
+              </div>
+              <div className="flex items-center gap-2 rounded-full bg-surface-2 border border-line p-1">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    id={`tab-${tab.id}`}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
                       activeTab === tab.id
-                        ? "rgba(0,245,255,0.1)"
-                        : "transparent",
-                    color:
-                      activeTab === tab.id ? "#00f5ff" : "rgb(107,114,128)",
-                    border:
-                      activeTab === tab.id
-                        ? "1px solid rgba(0,245,255,0.3)"
-                        : "1px solid transparent",
-                  }}
-                >
-                  <span>{tab.icon}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
+                        ? "bg-surface text-ink shadow-soft"
+                        : "text-ink-mute hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Tab content */}
             <AnimatePresence mode="wait">
               {activeTab === "responses" && (
                 <motion.div
@@ -243,33 +200,19 @@ export default function HomePage() {
                   <ValidatorNetworkGraph />
                 </motion.div>
               )}
-              {activeTab === "analytics" && (
-                <motion.div
-                  key="analytics"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="space-y-4"
-                >
-                  <ConsensusEvolutionChart />
-                  <AgreementHeatmap />
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
+          <EventLog />
+        </section>
 
-          {/* Right column: Blockchain + Event Log */}
-          <div className="xl:col-span-1 space-y-4">
-            <BlockchainPanel />
-            <EventLog />
-          </div>
-        </div>
+        <section className="grid gap-6 lg:grid-cols-2">
+          <ConsensusEvolutionChart />
+          <AgreementHeatmap />
+        </section>
 
-        {/* Footer */}
-        <div className="text-center py-4 text-xs text-gray-700 font-mono">
-          LLM Consensus Chain | PBFT Consensus | Ethereum Finalization | 7
-          Validators | n≥3f+1
-        </div>
+        <footer className="text-center py-4 text-xs text-ink-mute">
+          PBFT consensus with 7 validators. Threshold target: 66.67%.
+        </footer>
       </div>
     </main>
   );

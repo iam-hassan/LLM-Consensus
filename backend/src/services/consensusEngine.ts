@@ -265,8 +265,35 @@ export function runPBFTPhase(
     }
   }
 
-  // Step 5: Build semantic similarity matrix
+  // Step 5: Build semantic similarity matrix (needed before filling agreement matrix gaps)
   const similarityMatrix = buildSimilarityMatrix(responses);
+
+  // Fill diagonal with 1.0 (self-comparison is always 100% agreement)
+  for (const resp of responses) {
+    agreementMatrix[resp.modelId][resp.modelId] = 1.0;
+  }
+
+  // Fill any missing entries with semantic similarity as fallback
+  for (const resp of responses) {
+    for (const other of responses) {
+      if (agreementMatrix[resp.modelId]?.[other.modelId] === undefined) {
+        agreementMatrix[resp.modelId][other.modelId] =
+          similarityMatrix[resp.modelId]?.[other.modelId] ?? 0;
+      }
+    }
+  }
+
+  // Symmetrize the matrix by averaging [i][j] and [j][i]
+  const modelIds = responses.map((r) => r.modelId);
+  for (let i = 0; i < modelIds.length; i++) {
+    for (let j = i + 1; j < modelIds.length; j++) {
+      const a = agreementMatrix[modelIds[i]]?.[modelIds[j]] ?? 0;
+      const b = agreementMatrix[modelIds[j]]?.[modelIds[i]] ?? 0;
+      const avg = (a + b) / 2;
+      agreementMatrix[modelIds[i]][modelIds[j]] = avg;
+      agreementMatrix[modelIds[j]][modelIds[i]] = avg;
+    }
+  }
 
   // Step 6: Calculate consensus score
   // Weighted by reputation and valid node agreement
@@ -289,7 +316,7 @@ export function runPBFTPhase(
         : 0;
 
     weightedAgreement += avgPeerAgreement * reputation * nodeResponse.confidence;
-    totalWeight += reputation;
+    totalWeight += reputation * nodeResponse.confidence;
   }
 
   const consensusScore =

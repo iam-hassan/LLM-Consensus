@@ -4,51 +4,45 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useConsensusStore } from "@/store/consensusStore";
 
 export function BlockchainPanel() {
-  const { blockchain, finalConsensusScore, finalAnswer, sessionId } =
-    useConsensusStore();
+  const { blockchain, finalConsensusScore } = useConsensusStore();
 
   const isVerified = blockchain?.success && !!blockchain.txHash;
+  const statusTone = isVerified
+    ? "badge-success"
+    : blockchain
+    ? "badge-warning"
+    : "badge-neutral";
+  const statusLabel = isVerified
+    ? "Verified"
+    : blockchain
+    ? "Pending"
+    : "Awaiting";
 
   return (
-    <div className="glass-card p-4 relative overflow-hidden">
-      {/* Background glow */}
-      {isVerified && (
-        <div
-          className="absolute inset-0 opacity-5 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse at 50% 50%, #00ff88, transparent 70%)",
-          }}
-        />
-      )}
+    <div className="surface-card p-5 relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
 
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-gray-300">
-          Ethereum Blockchain
-        </h3>
-        <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={isVerified ? { scale: 1, opacity: 1 } : {}}
-          className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold"
-          style={{
-            background: "rgba(0, 255, 136, 0.15)",
-            border: "1px solid rgba(0, 255, 136, 0.4)",
-            color: "#00ff88",
-            boxShadow: isVerified ? "0 0 12px rgba(0,255,136,0.3)" : "none",
-          }}
+      <div className="flex items-center justify-between mb-4 relative z-10">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Blockchain verification</h3>
+          <p className="text-xs text-ink-mute">Ethereum finality and proof metadata</p>
+        </div>
+        <motion.span
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className={`badge ${statusTone}`}
         >
-          <span>{isVerified ? "✓" : "○"}</span>
-          <span>{isVerified ? "VERIFIED ON-CHAIN" : "PENDING"}</span>
-        </motion.div>
+          {statusLabel}
+        </motion.span>
       </div>
 
       {!blockchain ? (
-        <div className="flex flex-col items-center py-8 text-center">
-          <div className="text-4xl mb-3 animate-float">⛓</div>
-          <p className="text-gray-500 text-sm">
+        <div className="flex flex-col items-center py-8 text-center relative z-10">
+          <div className="w-12 h-12 rounded-full border border-line bg-surface-2 animate-pulse-soft" />
+          <p className="text-ink-soft text-sm mt-4">
             Awaiting consensus finalization...
           </p>
-          <p className="text-gray-600 text-xs mt-1">
+          <p className="text-ink-mute text-xs mt-1">
             Proof will be submitted to Ethereum after consensus
           </p>
         </div>
@@ -57,59 +51,58 @@ export function BlockchainPanel() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-3"
+            className="space-y-4 relative z-10"
           >
             {/* Error state */}
             {!blockchain.success && (
-              <div className="bg-red-950/30 border border-red-500/30 rounded-lg p-3 text-sm text-red-400">
-                <span className="font-semibold">⚠ Blockchain Error:</span>{" "}
-                {blockchain.error}
-                <p className="text-xs text-gray-500 mt-1">
-                  Note: Consensus is still valid. Blockchain submission requires
-                  a running Ethereum node.
+              <div className="bg-[rgba(192,82,82,0.12)] border border-[rgba(192,82,82,0.25)] rounded-lg p-3 text-sm text-danger">
+                <span className="font-semibold">Blockchain error:</span> {blockchain.error}
+                <p className="text-xs text-ink-mute mt-1">
+                  Consensus remains valid. On-chain submission requires an
+                  Ethereum node.
                 </p>
               </div>
             )}
 
             {/* Transaction Hash */}
             {blockchain.txHash && (
-              <div className="rounded-lg p-3 border border-neon-green/20 bg-neon-green/5">
-                <p className="text-xs text-gray-500 mb-1">Transaction Hash</p>
-                <p className="font-mono text-xs neon-text-green break-all">
+              <div className="surface-card-soft p-3">
+                <p className="text-xs text-ink-mute mb-1">Transaction hash</p>
+                <p className="font-mono text-xs text-ink break-all">
                   {blockchain.txHash}
                 </p>
               </div>
             )}
 
             {/* Metadata grid */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {blockchain.blockNumber && (
-                <div className="glass-dark p-3 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-1">Block Number</p>
-                  <p className="font-mono text-sm neon-text-cyan">
+                <div className="surface-card-soft p-3">
+                  <p className="text-xs text-ink-mute mb-1">Block number</p>
+                  <p className="font-mono text-sm text-ink">
                     #{blockchain.blockNumber.toLocaleString()}
                   </p>
                 </div>
               )}
               {blockchain.gasUsed && (
-                <div className="glass-dark p-3 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-1">Gas Used</p>
-                  <p className="font-mono text-sm text-purple-400">
+                <div className="surface-card-soft p-3">
+                  <p className="text-xs text-ink-mute mb-1">Gas used</p>
+                  <p className="font-mono text-sm text-ink">
                     {Number(blockchain.gasUsed).toLocaleString()}
                   </p>
                 </div>
               )}
               {blockchain.consensusId && (
-                <div className="glass-dark p-3 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-1">Consensus ID</p>
-                  <p className="font-mono text-sm text-yellow-400">
+                <div className="surface-card-soft p-3">
+                  <p className="text-xs text-ink-mute mb-1">Consensus ID</p>
+                  <p className="font-mono text-sm text-ink">
                     #{blockchain.consensusId}
                   </p>
                 </div>
               )}
-              <div className="glass-dark p-3 rounded-lg">
-                <p className="text-xs text-gray-600 mb-1">Score On-Chain</p>
-                <p className="font-mono text-sm neon-text-green">
+              <div className="surface-card-soft p-3">
+                <p className="text-xs text-ink-mute mb-1">Consensus score</p>
+                <p className="font-mono text-sm text-ink">
                   {(finalConsensusScore * 100).toFixed(2)}%
                 </p>
               </div>
@@ -118,20 +111,20 @@ export function BlockchainPanel() {
             {/* Hashes section */}
             {blockchain.promptHash && (
               <div className="space-y-2">
-                <p className="text-xs text-gray-500 uppercase tracking-wider">
-                  On-Chain Proofs
+                <p className="text-xs text-ink-mute uppercase tracking-[0.2em]">
+                  On-chain proofs
                 </p>
-                <div className="code-block space-y-2">
+                <div className="surface-card-soft p-3 space-y-2 font-mono text-xs">
                   <div>
-                    <span className="text-gray-600">prompt_hash: </span>
-                    <span className="text-cyan-400 break-all text-xs">
+                    <span className="text-ink-mute">prompt_hash: </span>
+                    <span className="text-ink break-all">
                       {blockchain.promptHash.slice(0, 42)}...
                     </span>
                   </div>
                   {blockchain.answerHash && (
                     <div>
-                      <span className="text-gray-600">answer_hash: </span>
-                      <span className="text-green-400 break-all text-xs">
+                      <span className="text-ink-mute">answer_hash: </span>
+                      <span className="text-ink break-all">
                         {blockchain.answerHash.slice(0, 42)}...
                       </span>
                     </div>
@@ -140,9 +133,8 @@ export function BlockchainPanel() {
               </div>
             )}
 
-            {/* PBFT proof */}
-            <div className="text-xs text-gray-600 font-mono bg-black/20 p-2 rounded">
-              PBFT: n≥3f+1 ✓ | Threshold: ≥66.67% ✓ | Immutable proof stored
+            <div className="text-xs text-ink-mute font-mono bg-surface-2 p-2 rounded">
+              PBFT: n{">=3f+1"} | Threshold: 66.67% | Immutable proof stored
             </div>
           </motion.div>
         </AnimatePresence>
