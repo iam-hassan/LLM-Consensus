@@ -22,9 +22,11 @@ const config: HardhatUserConfig = {
     },
     // Sepolia testnet
     sepolia: {
-      url: process.env.ETHEREUM_RPC_URL || "",
+      url: process.env.ETHEREUM_RPC_URL || "https://rpc.sepolia.org",
       accounts:
-        process.env.PRIVATE_KEY !== undefined ? [process.env.PRIVATE_KEY] : [],
+        process.env.PRIVATE_KEY && process.env.PRIVATE_KEY.length === 66
+          ? [process.env.PRIVATE_KEY]
+          : [],
       chainId: 11155111,
     },
   },
