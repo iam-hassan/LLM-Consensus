@@ -1,0 +1,114 @@
+// Prisma schema for LLM Consensus Chain
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// Sessions: top level context for each user submitted prompt
+// ============================================================
+model Session {
+  id         String   @id @default(uuid())
+  userPrompt String   @map("user_prompt") @db.Text
+  status     String   @default("pending") // pending | processing | completed | failed
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  rounds           Round[]
+  consensusRecords ConsensusRecord[]
+
+  @@map("sessions")
+}
+
+// ============================================================
+// Rounds: each deliberation round within a session
+// ============================================================
+model Round {
+  id             String   @id @default(uuid())
+  sessionId      String   @map("session_id")
+  roundNumber    Int      @map("round_number")
+  consensusScore Float    @default(0) @map("consensus_score")
+  phaseStatus    String   @default("pre_prepare") @map("phase_status") // pre_prepare | prepare | commit | finalized
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  session        Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  modelResponses ModelResponse[]
+  critiques      Critique[]
+
+  @@map("rounds")
+}
+
+// ============================================================
+// ModelResponses: individual LLM responses per round
+// ============================================================
+model ModelResponse {
+  id               String   @id @default(uuid())
+  roundId          String   @map("round_id")
+  modelId          String   @map("model_id") // e.g. "deepseek/deepseek-v4-flash:free"
+  modelDisplayName String   @map("model_display_name")
+  answer           String   @db.Text
+  reasoning        String   @db.Text
+  confidence       Float    // 0.0 to 1.0
+  isHallucinating  Boolean  @default(false) @map("is_hallucinating")
+  hallucinationDetails String? @map("hallucination_details") @db.Text
+  reputationScore  Float    @default(1.0) @map("reputation_score")
+  embeddingVector  Float[]  @map("embedding_vector") // semantic embedding for similarity
+  processingTimeMs Int      @default(0) @map("processing_time_ms")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  round    Round      @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  critiquesGiven     Critique[] @relation("CritiqueSource")
+  critiquesReceived  Critique[] @relation("CritiqueTarget")
+
+  @@map("model_responses")
+}
+
+// ============================================================
+// Critiques: one model critiquing another
+// ============================================================
+model Critique {
+  id              String   @id @default(uuid())
+  roundId         String   @map("round_id")
+  sourceModelId   String   @map("source_model_id")
+  targetModelId   String   @map("target_model_id")
+  critique        String   @db.Text
+  agreementScore  Float    @default(0) @map("agreement_score") // 0.0 to 1.0
+  contradictions  String[] // list of identified contradictions
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  round       Round         @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  sourceModel ModelResponse @relation("CritiqueSource", fields: [sourceModelId], references: [id], onDelete: Cascade)
+  targetModel ModelResponse @relation("CritiqueTarget", fields: [targetModelId], references: [id], onDelete: Cascade)
+
+  @@map("critiques")
+}
+
+// ============================================================
+// ConsensusRecords: finalized consensus results
+// ============================================================
+model ConsensusRecord {
+  id                 String   @id @default(uuid())
+  sessionId          String   @map("session_id")
+  finalAnswer        String   @map("final_answer") @db.Text
+  consensusScore     Float    @map("consensus_score")
+  roundsCompleted    Int      @map("rounds_completed")
+  participatingModels String[] @map("participating_models")
+  faultyModels       String[] @map("faulty_models")
+  weightedVotes      Json     @map("weighted_votes") // per model voting weights
+  blockchainTxHash   String?  @map("blockchain_tx_hash")
+  blockchainConsensusId Int?  @map("blockchain_consensus_id")
+  promptHash         String?  @map("prompt_hash")
+  answerHash         String?  @map("answer_hash")
+  blockNumber        Int?     @map("block_number")
+  gasUsed            String?  @map("gas_used")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("consensus_records")
+}
